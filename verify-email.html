@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Confirmação de E-mail — Flao</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #1a1a1a;
+      background: #f9f9f7;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 480px;
+      margin: 60px auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 48px 40px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.06);
+      text-align: center;
+    }
+    .emoji { font-size: 48px; margin-bottom: 16px; }
+    h1 { font-size: 22px; color: #1b5e20; margin-bottom: 12px; }
+    p { font-size: 15px; line-height: 1.7; color: #555; margin-bottom: 8px; }
+    .btn {
+      display: inline-block;
+      background: #2e7d32;
+      color: #fff;
+      text-decoration: none;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      margin-top: 24px;
+    }
+    .btn:hover { background: #1b5e20; }
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid #e0e0e0;
+      border-top-color: #2e7d32;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <div class="spinner"></div>
+    <h1>Confirmando seu e-mail…</h1>
+    <p>Só um instante.</p>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://ikolrjkpihnjgijmbmdk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_bo1FxArL6RlQDIZvWA0TzA_IO5pILxt';
+
+    function render(html) {
+      document.getElementById('app').innerHTML = html;
+    }
+
+    function renderSuccess() {
+      render(`
+        <div class="emoji">✅</div>
+        <h1>E-mail confirmado!</h1>
+        <p>Sua conta está liberada. Bom cultivo! 🌱</p>
+        <a class="btn" href="flao://">Abrir o Flao</a>
+      `);
+    }
+
+    function renderError(message) {
+      render(`
+        <div class="emoji">⚠️</div>
+        <h1>Link inválido ou expirado</h1>
+        <p>${message}</p>
+        <p>Se sua conta ainda existir, abra o app e tente fazer login novamente.</p>
+      `);
+    }
+
+    const token = new URLSearchParams(window.location.search).get('token');
+
+    if (!token) {
+      renderError('Não encontramos um token de confirmação nesse link.');
+    } else {
+      fetch(`${SUPABASE_URL}/functions/v1/verify-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'apikey': SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({ token }),
+      })
+        .then(async (res) => {
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            renderError('Esse link de confirmação não é mais válido.');
+            return;
+          }
+          renderSuccess();
+        })
+        .catch(() => {
+          renderError('Não foi possível confirmar seu e-mail agora. Tente novamente em instantes.');
+        });
+    }
+  </script>
+</body>
+</html>
